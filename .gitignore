@@ -22,3 +22,7 @@
 /__pycache__/
 *.pyc
 *.log
+
+# Internal business / planning documents (kept locally, never published)
+/BTM_Founder_Proposal.pdf
+/docs/*.docx
