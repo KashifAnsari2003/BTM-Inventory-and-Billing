@@ -1,0 +1,120 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://btm.app/schemas/catalog.schema.json",
+  "title": "BTM offline medicine catalog",
+  "description": "Locked v2 contract for the immutable catalog and form_drafts.json. catalog_id is sha256(name|company|unit) and is the only stable join key for per-store stock overlays. stockQuantity is the total number of single pills/pieces in the batch, never the number of strips/containers. A strip of 10 pills with 2 strips on the shelf is stockQuantity: 20, stockQuantityUnit: 'pills', pillsPerStrip: 10.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "items"],
+  "properties": {
+    "schemaVersion": {
+      "const": 2
+    },
+    "items": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/catalogItem"
+      }
+    }
+  },
+  "$defs": {
+    "catalogItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "catalog_id",
+        "name",
+        "genericName",
+        "company",
+        "unit",
+        "category",
+        "barcode",
+        "batchNumber",
+        "expiryDate",
+        "purchasePrice",
+        "mrp",
+        "stockQuantity",
+        "stockQuantityUnit",
+        "pillsPerStrip",
+        "stripsPerBox",
+        "isDivisible",
+        "isPrescriptionRequired",
+        "scheduleType",
+        "packFormatRaw"
+      ],
+      "properties": {
+        "catalog_id": {
+          "type": "string",
+          "pattern": "^[0-9A-F]{16}$",
+          "description": "Immutable identity: first 16 uppercase hex chars of sha256(name|company|unit)."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "genericName": {
+          "type": "string"
+        },
+        "company": {
+          "type": "string"
+        },
+        "unit": {
+          "type": "string",
+          "minLength": 1
+        },
+        "category": {
+          "const": "Medicine"
+        },
+        "barcode": {
+          "type": "string"
+        },
+        "batchNumber": {
+          "type": "string",
+          "minLength": 1
+        },
+        "expiryDate": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}$"
+        },
+        "purchasePrice": {
+          "type": "number",
+          "minimum": 0
+        },
+        "mrp": {
+          "type": "number",
+          "minimum": 0
+        },
+        "stockQuantity": {
+          "type": "integer",
+          "const": 0,
+          "description": "Historical bill imports must emit 0: the cashier confirms real shelf count (in pills) on first sale."
+        },
+        "stockQuantityUnit": {
+          "const": "pills"
+        },
+        "pillsPerStrip": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "1 for non-divisible units; number of pills in one strip otherwise."
+        },
+        "stripsPerBox": {
+          "type": ["integer", "null"],
+          "minimum": 1
+        },
+        "isDivisible": {
+          "type": "boolean"
+        },
+        "isPrescriptionRequired": {
+          "type": "boolean"
+        },
+        "scheduleType": {
+          "type": "string",
+          "pattern": "^(General|(Schedule H1|Schedule H|Schedule G|Narcotic)(\\|(Schedule H1|Schedule H|Schedule G|Narcotic))*)?$"
+        },
+        "packFormatRaw": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,24 @@
+*.iml
+.gradle
+/local.properties
+/.idea
+.DS_Store
+/build
+/app/build
+/captures
+.externalNativeBuild
+.cxx
+*.apk
+*.ap_
+*.aab
+.kotlin/
+
+# Private invoice images / local corpora
+/input_bills/
+/wholesaler_invoices/
+/_tmp*/
+
+# Python
+/__pycache__/
+*.pyc
+*.log

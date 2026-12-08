@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Shield Outline -->
+    <path
+        android:fillColor="#00E5FF"
+        android:pathData="M54,18 C46,18 36,22 26,24 C26,48 26,62 54,82 C82,62 82,48 82,24 C72,22 62,18 54,18 Z"
+        android:alpha="0.2" />
+
+    <!-- Main Shield -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M54,22 C46,22 38,25 30,28 C30,48 30,60 54,78 C78,60 78,48 78,28 C70,25 62,22 54,22 Z" />
+
+    <!-- Checkmark -->
+    <path
+        android:fillColor="#00C853"
+        android:pathData="M46,60 L34,48 L38,44 L46,52 L68,30 L72,34 L46,60 Z" />
+
+</vector>

@@ -1,0 +1,450 @@
+package com.btm.app.ui.screens
+
+import android.content.Intent
+import android.net.Uri
+import android.widget.Toast
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.unit.dp
+import com.btm.app.BtmApp
+import com.btm.app.data.SupabaseManager
+import kotlinx.coroutines.launch
+
+@Composable
+fun LoginScreen(onLoginSuccess: () -> Unit) {
+    val context = LocalContext.current
+    val coroutineScope = rememberCoroutineScope()
+
+    var isCreatingAccount by remember { mutableStateOf(false) }
+    var storeId by remember { mutableStateOf("") }
+    var email by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
+    var passwordVisible by remember { mutableStateOf(false) }
+    var storeName by remember { mutableStateOf("") }
+    var phoneNumber by remember { mutableStateOf("") }
+    var securityQuestion by remember { mutableStateOf("What city is your medical store located in?") }
+    var securityAnswer by remember { mutableStateOf("") }
+    var activationCode by remember { mutableStateOf("") }
+    var isLoading by remember { mutableStateOf(false) }
+    var statusText by remember { mutableStateOf("") }
+
+    // Tier 1 & Tier 2 Recovery State
+    var showForgotDialog by remember { mutableStateOf(false) }
+    var cloudFetchedQuestion by remember { mutableStateOf("") }
+    var resetAnswerText by remember { mutableStateOf("") }
+    var resetNewPasswordText by remember { mutableStateOf("") }
+
+    Box(
+        modifier = Modifier.fillMaxSize().padding(horizontal = 24.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(vertical = 24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text(
+                text = "BTM PHARMACY",
+                style = MaterialTheme.typography.headlineLarge,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.primary
+            )
+            Text(
+                text = "Medical inventory & POS billing",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 4.dp, bottom = 20.dp)
+            )
+
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f))
+            ) {
+                Column(modifier = Modifier.padding(20.dp)) {
+                    Text(
+                        text = if (isCreatingAccount) "Set up your store" else "Welcome back",
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Text(
+                        text = if (isCreatingAccount) {
+                            "Create your store account. Store ID is pre-generated by Admin."
+                        } else {
+                            "Use the Username / Store ID and password for your medical store."
+                        },
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 4.dp, bottom = 16.dp)
+                    )
+
+                    Row(modifier = Modifier.fillMaxWidth()) {
+                        LoginModeButton(
+                            label = "Sign in",
+                            selected = !isCreatingAccount,
+                            enabled = !isLoading,
+                            onClick = { isCreatingAccount = false; statusText = "" },
+                            modifier = Modifier.weight(1f)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        LoginModeButton(
+                            label = "Create account",
+                            selected = isCreatingAccount,
+                            enabled = !isLoading,
+                            onClick = { isCreatingAccount = true; statusText = "" },
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.height(20.dp))
+                    Text("Account details", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    if (isCreatingAccount) {
+                        OutlinedTextField(
+                            value = storeId,
+                            onValueChange = { storeId = it.uppercase() },
+                            label = { Text("Store ID * (Admin Code)") },
+                            placeholder = { Text("e.g. STORE-101") },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth(),
+                            enabled = !isLoading
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                    }
+
+                    if (!isCreatingAccount) {
+                        OutlinedTextField(
+                            value = email,
+                            onValueChange = { email = it.uppercase() },
+                            label = { Text("Store ID *") },
+                            placeholder = { Text("e.g. STORE-101") },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth(),
+                            enabled = !isLoading
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(12.dp))
+                    OutlinedTextField(
+                        value = password,
+                        onValueChange = { password = it },
+                        label = { Text("Password *") },
+                        supportingText = { Text(if (isCreatingAccount) "Use at least 8 characters." else "Keep your password private.") },
+                        visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
+                        trailingIcon = {
+                            TextButton(onClick = { passwordVisible = !passwordVisible }) {
+                                Text(if (passwordVisible) "Hide" else "Show")
+                            }
+                        },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                        enabled = !isLoading
+                    )
+
+                    if (!isCreatingAccount) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.End
+                        ) {
+                            TextButton(
+                                onClick = {
+                                    val targetId = storeId.ifBlank { email }
+                                    if (targetId.isBlank()) {
+                                        Toast.makeText(context, "Please enter your Store ID first", Toast.LENGTH_SHORT).show()
+                                        return@TextButton
+                                    }
+                                    isLoading = true
+                                    statusText = "Checking Store ID..."
+                                    coroutineScope.launch {
+                                        val result = SupabaseManager.fetchCloudSecurityQuestion(context, targetId)
+                                        isLoading = false
+                                        statusText = ""
+                                        if (result.first) {
+                                            cloudFetchedQuestion = result.second
+                                            showForgotDialog = true
+                                        } else {
+                                            Toast.makeText(context, result.second, Toast.LENGTH_LONG).show()
+                                        }
+                                    }
+                                },
+                                enabled = !isLoading
+                            ) {
+                                Text("Forgot Password?", style = MaterialTheme.typography.labelMedium)
+                            }
+                        }
+                    }
+
+                    if (isCreatingAccount) {
+                        Spacer(modifier = Modifier.height(16.dp))
+                        Text("Security Question (Tier 1 Recovery)", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+                        Spacer(modifier = Modifier.height(6.dp))
+                        OutlinedTextField(
+                            value = securityQuestion,
+                            onValueChange = { securityQuestion = it },
+                            label = { Text("Security Question") },
+                            modifier = Modifier.fillMaxWidth(),
+                            singleLine = true,
+                            enabled = !isLoading
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                        OutlinedTextField(
+                            value = securityAnswer,
+                            onValueChange = { securityAnswer = it },
+                            label = { Text("Security Answer *") },
+                            placeholder = { Text("Enter secret answer") },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth(),
+                            enabled = !isLoading
+                        )
+
+                        Spacer(modifier = Modifier.height(16.dp))
+                        Text("Store details", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+                        Spacer(modifier = Modifier.height(6.dp))
+                        OutlinedTextField(
+                            value = storeName,
+                            onValueChange = { storeName = it },
+                            label = { Text("Shop Name * (Shown on bills)") },
+                            placeholder = { Text("Example Medical Store") },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth(),
+                            enabled = !isLoading
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                        OutlinedTextField(
+                            value = phoneNumber,
+                            onValueChange = { phoneNumber = it },
+                            label = { Text("WhatsApp number (optional)") },
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth(),
+                            enabled = !isLoading
+                        )
+                    }
+
+                    if (statusText.isNotBlank()) {
+                        Text(
+                            text = statusText,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.padding(top = 16.dp)
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.height(20.dp))
+                    Button(
+                        onClick = {
+                            if (isCreatingAccount && securityAnswer.isBlank()) {
+                                Toast.makeText(context, "Security answer required for account creation", Toast.LENGTH_SHORT).show()
+                                return@Button
+                            }
+
+                            isLoading = true
+                            statusText = if (isCreatingAccount) "Creating store account..." else "Signing you in..."
+                            coroutineScope.launch {
+                                val result = if (isCreatingAccount) {
+                                    SupabaseManager.registerWithEmail(
+                                        context = context,
+                                        email = storeId,
+                                        password = password,
+                                        storeName = storeName,
+                                        phone = phoneNumber,
+                                        securityQuestion = securityQuestion,
+                                        securityAnswer = securityAnswer,
+                                        activationCode = storeId
+                                    )
+                                } else {
+                                    SupabaseManager.loginWithEmail(context, email, password)
+                                }
+                                isLoading = false
+                                statusText = result.second
+                                Toast.makeText(context, result.second, Toast.LENGTH_LONG).show()
+
+                                if (result.first) {
+                                    val loggedInEmail = SupabaseManager.getLoggedInEmail(context)
+                                    (context.applicationContext as BtmApp).switchAccount(loggedInEmail)
+                                    onLoginSuccess()
+                                }
+                            }
+                        },
+                        enabled = !isLoading,
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = MaterialTheme.shapes.medium
+                    ) {
+                        if (isLoading) {
+                            CircularProgressIndicator(
+                                color = MaterialTheme.colorScheme.onPrimary,
+                                modifier = Modifier.size(20.dp),
+                                strokeWidth = 2.dp
+                            )
+                        } else {
+                            Text(if (isCreatingAccount) "Create Store Account" else "Sign In")
+                        }
+                    }
+                }
+            }
+
+            TextButton(
+                onClick = {
+                    val targetPhone = "916375860394"
+                    val msg = "Hello BTM Admin, I need help accessing my store account: ${email.ifBlank { "store_username" }}"
+                    val uri = Uri.parse("https://wa.me/$targetPhone?text=${Uri.encode(msg)}")
+                    val intent = Intent(Intent.ACTION_VIEW, uri)
+                    try {
+                        context.startActivity(intent)
+                    } catch (_: Exception) {
+                        Toast.makeText(context, "WhatsApp support: +91 6375860394", Toast.LENGTH_LONG).show()
+                    }
+                },
+                modifier = Modifier.padding(top = 12.dp)
+            ) {
+                Text(
+                    text = "💬 Contact Admin Support on WhatsApp (+91 6375860394)",
+                    style = MaterialTheme.typography.bodySmall,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.primary
+                )
+            }
+        }
+    }
+
+    // TIER 1 & TIER 2 PASSWORD RECOVERY DIALOG
+    if (showForgotDialog) {
+        val targetId = storeId.ifBlank { email }
+        val displayQuestion = cloudFetchedQuestion.ifBlank { SupabaseManager.getSecurityQuestion(context, targetId) }
+
+        AlertDialog(
+            onDismissRequest = { showForgotDialog = false },
+            title = { Text("Account Recovery & Password Reset") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("Tier 1: Answer Security Question", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+                    Text("Question: $displayQuestion", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+
+                    OutlinedTextField(
+                        value = resetAnswerText,
+                        onValueChange = { resetAnswerText = it },
+                        label = { Text("Your Security Answer *") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                        enabled = !isLoading
+                    )
+
+                    OutlinedTextField(
+                        value = resetNewPasswordText,
+                        onValueChange = { resetNewPasswordText = it },
+                        label = { Text("New Password * (Min 6 chars)") },
+                        visualTransformation = PasswordVisualTransformation(),
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                        enabled = !isLoading
+                    )
+
+                    HorizontalDivider()
+
+                    Text("Tier 2: Forgotten Security Answer?", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+                    OutlinedButton(
+                        onClick = {
+                            coroutineScope.launch {
+                                SupabaseManager.submitLoginSupportTicket(context, targetId, phoneNumber, storeName)
+                                val targetPhone = "916375860394"
+                                val msg = "Hello BTM Admin, I am locked out and forgot my security answer for store username: $targetId"
+                                val uri = Uri.parse("https://wa.me/$targetPhone?text=${Uri.encode(msg)}")
+                                context.startActivity(Intent(Intent.ACTION_VIEW, uri))
+                                showForgotDialog = false
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(8.dp)
+                    ) {
+                        Text("Unable to Login? Send Support Request & WhatsApp Admin")
+                    }
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        val targetIdToReset = storeId.ifBlank { email }
+                        if (resetNewPasswordText.length < 6) {
+                            Toast.makeText(context, "Password must be at least 6 characters", Toast.LENGTH_SHORT).show()
+                            return@Button
+                        }
+                        isLoading = true
+                        coroutineScope.launch {
+                            val result = SupabaseManager.resetPasswordWithSecurityAnswer(context, targetIdToReset, resetAnswerText, resetNewPasswordText)
+                            isLoading = false
+                            Toast.makeText(context, result.second, Toast.LENGTH_LONG).show()
+                            if (result.first) {
+                                showForgotDialog = false
+                                resetAnswerText = ""
+                                resetNewPasswordText = ""
+                                password = "" // Do NOT auto-login; user signs in with new password
+                            }
+                        }
+                    },
+                    enabled = !isLoading
+                ) {
+                    Text("Reset Password")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showForgotDialog = false }, enabled = !isLoading) {
+                    Text("Cancel")
+                }
+            }
+        )
+    }
+}
+
+@Composable
+private fun LoginModeButton(
+    label: String,
+    selected: Boolean,
+    enabled: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    if (selected) {
+        Button(onClick = onClick, enabled = enabled, modifier = modifier) { Text(label) }
+    } else {
+        TextButton(onClick = onClick, enabled = enabled, modifier = modifier) { Text(label) }
+    }
+}

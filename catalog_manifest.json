@@ -1,0 +1,42 @@
+{
+  "catalogName": "Indian pharmacy starter catalog",
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-30T17:55:05+00:00",
+  "itemCount": 3000,
+  "uniqueCatalogIds": 3000,
+  "catalogIdFormat": "sha256(name|company|unit) first 16 uppercase hex chars",
+  "stripItemCount": 2400,
+  "nonStripItemCount": 600,
+  "rxHintCount": 1290,
+  "source": {
+    "repository": "junioralive/Indian-Medicine-Dataset",
+    "commit": "45c86f98e5216d6302a8ce98d80bdac28b959219",
+    "url": "https://raw.githubusercontent.com/junioralive/Indian-Medicine-Dataset/45c86f98e5216d6302a8ce98d80bdac28b959219/DATA/indian_medicine_data.csv",
+    "license": "MIT",
+    "licenseUrl": "https://github.com/junioralive/Indian-Medicine-Dataset/blob/main/LICENSE",
+    "sha256": "c9de0182474f652b7790a85bf534d0df9bd814575fcbda7109696d0fb3bec042",
+    "downloadedForThisRun": false
+  },
+  "changes": [
+    "Source prices dropped; purchasePrice and mrp are 0.",
+    "Discontinued rows filtered out.",
+    "Common retail forms only; low-confidence pack labels skipped.",
+    "High-frequency Indian pharmacy brands pulled to the front.",
+    "Pack labels normalized into BTM strip/non-strip units.",
+    "Generic names joined from the two source composition fields.",
+    "Conservative Rx hints applied; exact legal schedule is not asserted.",
+    "Stable catalog_id added from sha256(name|company|unit) for per-store overlays.",
+    "Zero stock, month/year placeholder expiry (YYYY-MM), CATALOG batch and deterministic barcodes added."
+  ],
+  "review": {
+    "status": "public_mit_auto",
+    "pharmacistReviewRequired": true,
+    "note": "Reference list only. Verify MRP, batch, expiry, Rx status and schedule before billing."
+  },
+  "outputs": {
+    "catalog": "app/src/main/assets/medicine_catalog.json",
+    "catalogSha256": "b4923b1fe1542436dbaa440b956812ee91ab65b585fcd541bfed7c18bc2e44c8",
+    "sourceLedger": "medicine_catalog_source.csv",
+    "schema": "catalog.schema.json"
+  }
+}
